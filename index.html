@@ -59,7 +59,6 @@
         text: "#5D4037",
       },
     };
-    console.log("CONFIG loaded", CONFIG);
 
     // ── 2. Audio ─────────────────────────────────────────────
     const Audio = {
@@ -456,9 +455,11 @@
         if (GameState.mode === "won" && nowMs >= GameState.modeUntil) {
           loadLevel(GameState.levelIndex + 1);
           Renderer.resize();
+          Input._reset();
         } else if (GameState.mode === "finale" && nowMs >= GameState.modeUntil) {
           loadLevel(0);
           Renderer.resize();
+          Input._reset();
         }
         this._stepAnim(nowMs);
         this._stepParticles(nowMs);
@@ -589,7 +590,6 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       Game.start();
-      console.log("게임 시작");
     });
   </script>
 </body>
