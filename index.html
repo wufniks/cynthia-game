@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>고양이의 모험</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, "Apple SD Gothic Neo", sans-serif;
+      background: #FFF8E1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      user-select: none;
+    }
+    header {
+      padding: 16px;
+      font-size: 20px;
+      color: #5D4037;
+    }
+    #game {
+      background: #FFFDE7;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    footer {
+      padding: 12px;
+      font-size: 14px;
+      color: #8D6E63;
+    }
+  </style>
+</head>
+<body>
+  <header>🐱 고양이의 모험 — 레벨 <span id="level-label">1</span></header>
+  <canvas id="game" width="500" height="500"></canvas>
+  <footer>방향키를 눌러보세요</footer>
+  <script>
+    // 이후 단계에서 채워짐
+    console.log("게임 부팅");
+  </script>
+</body>
+</html>
