@@ -305,9 +305,20 @@
             }
           }
         }
-        // 목표물
-        const goalEmoji = GameState.goal.kind === "fish" ? "🐟" : "🥛";
-        this._drawEmoji(goalEmoji, GameState.goal.col * cs, GameState.goal.row * cs, cs);
+        // 목표물 (승리 모드 중 200ms 동안 🎉로 전환, 이후 숨김)
+        if (GameState.mode === "playing") {
+          const goalEmoji = GameState.goal.kind === "fish" ? "🐟" : "🥛";
+          this._drawEmoji(goalEmoji, GameState.goal.col * cs, GameState.goal.row * cs, cs);
+        } else {
+          // _enterWon 시점부터 경과 시간 계산
+          const hold = GameState.mode === "finale" ? CONFIG.finaleHoldMs : CONFIG.winHoldMs;
+          const enteredAt = GameState.modeUntil - hold;
+          const sinceWin = performance.now() - enteredAt;
+          if (sinceWin < 200) {
+            this._drawEmoji("🎉", GameState.goal.col * cs, GameState.goal.row * cs, cs);
+          }
+          // 200ms 이후: 아무것도 그리지 않음 (고양이가 그 위에 있음)
+        }
         // 고양이
         this._drawCat();
         this._drawParticles();
