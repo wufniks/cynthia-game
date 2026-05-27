@@ -183,6 +183,7 @@
       mode: "playing",    // "playing" | "won" | "finale"
       modeUntil: 0,       // 모드 자동전환 타임스탬프 (ms)
       anim: null,         // { fromPx, fromPy, toPx, toPy, startMs } 이동 중일 때만
+      particles: [],     // 승리 파티클들
     };
 
     function loadLevel(index) {
@@ -204,6 +205,7 @@
       GameState.mode = "playing";
       GameState.modeUntil = 0;
       GameState.anim = null;
+      GameState.particles = [];
 
       const label = document.getElementById("level-label");
       if (label) label.textContent = String(index + 1);
@@ -265,6 +267,7 @@
         this._drawEmoji(goalEmoji, GameState.goal.col * cs, GameState.goal.row * cs, cs);
         // 고양이
         this._drawCat();
+        this._drawParticles();
         if (GameState.mode === "won" || GameState.mode === "finale") {
           this._drawWinOverlay();
         }
@@ -294,6 +297,17 @@
         ctx.textAlign = "center";
         ctx.fillText("🐱", cx, cy);
         ctx.restore();
+      },
+
+      _drawParticles() {
+        const ctx = this.ctx;
+        const size = Math.floor(CONFIG.cellSize * 0.5);
+        ctx.font = `${size}px serif`;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        for (const p of GameState.particles) {
+          ctx.fillText(p.emoji, p.x, p.y);
+        }
       },
 
       _drawWinOverlay() {
@@ -403,6 +417,7 @@
           Renderer.resize();
         }
         this._stepAnim(nowMs);
+        this._stepParticles(nowMs);
         Renderer.draw();
         requestAnimationFrame((t) => this._tick(t));
       },
@@ -454,6 +469,32 @@
         const isFinale = GameState.levelIndex === LEVELS.length - 1;
         GameState.mode = isFinale ? "finale" : "won";
         GameState.modeUntil = nowMs + (isFinale ? CONFIG.finaleHoldMs : CONFIG.winHoldMs);
+        // 파티클 생성: 8방향 ⭐
+        GameState.particles = [];
+        const cx = (GameState.cat.col + 0.5) * CONFIG.cellSize;
+        const cy = (GameState.cat.row + 0.5) * CONFIG.cellSize;
+        for (let i = 0; i < 8; i++) {
+          const angle = (i / 8) * Math.PI * 2;
+          GameState.particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * 4,
+            vy: Math.sin(angle) * 4,
+            emoji: "⭐",
+            bornMs: nowMs,
+          });
+        }
+      },
+
+      _stepParticles(nowMs) {
+        if (GameState.particles.length === 0) return;
+        const lifeMs = 1000;
+        GameState.particles = GameState.particles.filter((p) => {
+          const age = nowMs - p.bornMs;
+          if (age >= lifeMs) return false;
+          p.x += p.vx;
+          p.y += p.vy;
+          return true;
+        });
       },
     };
 
