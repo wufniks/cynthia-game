@@ -372,14 +372,18 @@
       _tick(nowMs) {
         Input.pump(nowMs);
         if (GameState.mode === "playing") {
-          const dir = Input.consume();
-          if (dir) this._tryMove(dir);
+          if (!GameState.anim) {
+            const dir = Input.consume();
+            if (dir) this._tryMove(dir);
+          }
         }
+        this._stepAnim(nowMs);
         Renderer.draw();
         requestAnimationFrame((t) => this._tick(t));
       },
 
       _tryMove(dir) {
+        if (GameState.anim) return;
         let dc = 0, dr = 0;
         if (dir === "left")  dc = -1;
         if (dir === "right") dc = +1;
@@ -389,11 +393,32 @@
         const nr = GameState.cat.row + dr;
         GameState.cat.dir = dir;
         if (!canMoveTo(nc, nr)) return;
-        // 일단 즉시 이동 (보간은 Task 6에서)
-        GameState.cat.col = nc;
-        GameState.cat.row = nr;
-        GameState.cat.px = nc * CONFIG.cellSize;
-        GameState.cat.py = nr * CONFIG.cellSize;
+        GameState.anim = {
+          fromPx: GameState.cat.px,
+          fromPy: GameState.cat.py,
+          toPx: nc * CONFIG.cellSize,
+          toPy: nr * CONFIG.cellSize,
+          toCol: nc,
+          toRow: nr,
+          startMs: performance.now(),
+        };
+      },
+
+      _stepAnim(nowMs) {
+        const a = GameState.anim;
+        if (!a) return;
+        const t = Math.min(1, (nowMs - a.startMs) / CONFIG.moveAnimMs);
+        // ease-in-out 보간
+        const e = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+        GameState.cat.px = a.fromPx + (a.toPx - a.fromPx) * e;
+        GameState.cat.py = a.fromPy + (a.toPy - a.fromPy) * e;
+        if (t >= 1) {
+          GameState.cat.col = a.toCol;
+          GameState.cat.row = a.toRow;
+          GameState.cat.px = a.toPx;
+          GameState.cat.py = a.toPy;
+          GameState.anim = null;
+        }
       },
     };
 
