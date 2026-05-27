@@ -209,6 +209,84 @@
       if (label) label.textContent = String(index + 1);
     }
 
+    // ── 6. Renderer ──────────────────────────────────────────
+    const Renderer = {
+      canvas: null,
+      ctx: null,
+
+      init() {
+        this.canvas = document.getElementById("game");
+        this.ctx = this.canvas.getContext("2d");
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+      },
+
+      resize() {
+        // 미로가 캔버스에 딱 맞도록 cellSize를 동적 계산
+        const margin = 32;
+        const maxW = Math.min(window.innerWidth - margin, 720);
+        const maxH = window.innerHeight - 160;
+        const side = Math.min(maxW, maxH);
+        const cells = Math.max(GameState.width, GameState.height);
+        CONFIG.cellSize = Math.floor(side / cells);
+        this.canvas.width = CONFIG.cellSize * GameState.width;
+        this.canvas.height = CONFIG.cellSize * GameState.height;
+        // 캐릭터 픽셀 좌표 갱신
+        GameState.cat.px = GameState.cat.col * CONFIG.cellSize;
+        GameState.cat.py = GameState.cat.row * CONFIG.cellSize;
+      },
+
+      draw() {
+        const ctx = this.ctx;
+        const cs = CONFIG.cellSize;
+        // 배경
+        ctx.fillStyle = CONFIG.color.floor;
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        // 벽
+        for (let r = 0; r < GameState.height; r++) {
+          for (let c = 0; c < GameState.width; c++) {
+            if (GameState.grid[r][c] === "#") {
+              ctx.fillStyle = CONFIG.color.wall;
+              ctx.fillRect(c*cs, r*cs, cs, cs);
+              ctx.fillStyle = CONFIG.color.wallShadow;
+              ctx.fillRect(c*cs, r*cs + cs - 4, cs, 4);
+            }
+          }
+        }
+        // 목표물
+        const goalEmoji = GameState.goal.kind === "fish" ? "🐟" : "🥛";
+        this._drawEmoji(goalEmoji, GameState.goal.col * cs, GameState.goal.row * cs, cs);
+        // 고양이
+        this._drawCat();
+      },
+
+      _drawEmoji(emoji, x, y, size) {
+        const ctx = this.ctx;
+        ctx.font = `${Math.floor(size * 0.8)}px serif`;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillText(emoji, x + size/2, y + size/2);
+      },
+
+      _drawCat() {
+        const ctx = this.ctx;
+        const cs = CONFIG.cellSize;
+        const cx = GameState.cat.px + cs/2;
+        const cy = GameState.cat.py + cs/2;
+        ctx.save();
+        if (GameState.cat.dir === "left") {
+          ctx.translate(cx, cy);
+          ctx.scale(-1, 1);
+          ctx.translate(-cx, -cy);
+        }
+        ctx.font = `${Math.floor(cs * 0.8)}px serif`;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillText("🐱", cx, cy);
+        ctx.restore();
+      },
+    };
+
     // 부팅 시 데이터 검증
     LEVELS.forEach((g, i) => validateLevel(g, i));
     console.assert(goalKindFor(0) === "fish", "L1 = fish");
@@ -245,6 +323,8 @@
 
     loadLevel(0);
     console.log("GameState 초기화:", GameState);
+    Renderer.init();
+    Renderer.draw();
   </script>
 </body>
 </html>
