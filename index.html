@@ -209,6 +209,13 @@
       if (label) label.textContent = String(index + 1);
     }
 
+    // ── 5. canMoveTo ─────────────────────────────────────────
+    function canMoveTo(col, row) {
+      if (col < 0 || col >= GameState.width) return false;
+      if (row < 0 || row >= GameState.height) return false;
+      return GameState.grid[row][col] !== "#";
+    }
+
     // ── 6. Renderer ──────────────────────────────────────────
     const Renderer = {
       canvas: null,
@@ -287,6 +294,109 @@
       },
     };
 
+    // ── 7. Input ─────────────────────────────────────────────
+    const Input = {
+      pendingDir: null,   // 다음에 처리할 방향 (1단계 버퍼)
+      heldKey: null,      // 현재 꾹 누른 키
+      lastRepeatAt: 0,
+      pressedAt: 0,
+
+      init() {
+        window.addEventListener("keydown", (e) => this._onKeyDown(e));
+        window.addEventListener("keyup", (e) => this._onKeyUp(e));
+        window.addEventListener("blur", () => this._reset());
+      },
+
+      _onKeyDown(e) {
+        const dir = this._keyToDir(e.key);
+        if (!dir) return;
+        e.preventDefault();
+        if (this.heldKey !== e.key) {
+          // 새로 눌림 → 즉시 1회 이동 시도
+          this.heldKey = e.key;
+          this.pressedAt = performance.now();
+          this.lastRepeatAt = this.pressedAt;
+          this.pendingDir = dir;
+        }
+      },
+
+      _onKeyUp(e) {
+        if (e.key === this.heldKey) {
+          this.heldKey = null;
+        }
+      },
+
+      _reset() {
+        this.heldKey = null;
+        this.pendingDir = null;
+      },
+
+      _keyToDir(key) {
+        switch (key) {
+          case "ArrowLeft":  return "left";
+          case "ArrowRight": return "right";
+          case "ArrowUp":    return "up";
+          case "ArrowDown":  return "down";
+          default: return null;
+        }
+      },
+
+      // 자동반복: 꾹 누른 채로 일정 시간이 지나면 pendingDir 재발행
+      pump(nowMs) {
+        if (!this.heldKey) return;
+        if (this.pendingDir) return; // 아직 미처리 입력이 있으면 패스
+        const sincePress = nowMs - this.pressedAt;
+        if (sincePress < CONFIG.repeatDelayMs) return;
+        if (nowMs - this.lastRepeatAt >= CONFIG.repeatMs) {
+          this.lastRepeatAt = nowMs;
+          this.pendingDir = this._keyToDir(this.heldKey);
+        }
+      },
+
+      consume() {
+        const d = this.pendingDir;
+        this.pendingDir = null;
+        return d;
+      },
+    };
+
+    // ── 8. Game ──────────────────────────────────────────────
+    const Game = {
+      start() {
+        loadLevel(0);
+        Renderer.init();
+        Input.init();
+        requestAnimationFrame((t) => this._tick(t));
+      },
+
+      _tick(nowMs) {
+        Input.pump(nowMs);
+        if (GameState.mode === "playing") {
+          const dir = Input.consume();
+          if (dir) this._tryMove(dir);
+        }
+        Renderer.draw();
+        requestAnimationFrame((t) => this._tick(t));
+      },
+
+      _tryMove(dir) {
+        let dc = 0, dr = 0;
+        if (dir === "left")  dc = -1;
+        if (dir === "right") dc = +1;
+        if (dir === "up")    dr = -1;
+        if (dir === "down")  dr = +1;
+        const nc = GameState.cat.col + dc;
+        const nr = GameState.cat.row + dr;
+        GameState.cat.dir = dir;
+        if (!canMoveTo(nc, nr)) return;
+        // 일단 즉시 이동 (보간은 Task 6에서)
+        GameState.cat.col = nc;
+        GameState.cat.row = nr;
+        GameState.cat.px = nc * CONFIG.cellSize;
+        GameState.cat.py = nr * CONFIG.cellSize;
+      },
+    };
+
     // 부팅 시 데이터 검증
     LEVELS.forEach((g, i) => validateLevel(g, i));
     console.assert(goalKindFor(0) === "fish", "L1 = fish");
@@ -321,10 +431,19 @@
       console.assert(isSolvable(g), `레벨 ${i+1}이 풀이 불가능합니다`);
     });
 
+    // canMoveTo 검증 (레벨 1 기준)
     loadLevel(0);
-    console.log("GameState 초기화:", GameState);
-    Renderer.init();
-    Renderer.draw();
+    console.assert(canMoveTo(1, 1) === true, "(1,1)은 빈칸");
+    console.assert(canMoveTo(0, 0) === false, "(0,0)은 벽");
+    console.assert(canMoveTo(2, 2) === false, "(2,2)는 벽(#)");
+    console.assert(canMoveTo(-1, 0) === false, "음수 좌표");
+    console.assert(canMoveTo(99, 99) === false, "범위 밖");
+    console.log("canMoveTo 검증 완료");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      Game.start();
+      console.log("게임 시작");
+    });
   </script>
 </body>
 </html>
