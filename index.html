@@ -265,6 +265,9 @@
         this._drawEmoji(goalEmoji, GameState.goal.col * cs, GameState.goal.row * cs, cs);
         // 고양이
         this._drawCat();
+        if (GameState.mode === "won" || GameState.mode === "finale") {
+          this._drawWinOverlay();
+        }
       },
 
       _drawEmoji(emoji, x, y, size) {
@@ -290,6 +293,21 @@
         ctx.textBaseline = "middle";
         ctx.textAlign = "center";
         ctx.fillText("🐱", cx, cy);
+        ctx.restore();
+      },
+
+      _drawWinOverlay() {
+        const ctx = this.ctx;
+        const w = this.canvas.width, h = this.canvas.height;
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = CONFIG.color.text;
+        ctx.font = `bold ${Math.floor(w * 0.1)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const msg = GameState.mode === "finale" ? "모두 끝났어요!" : "잘했어요!";
+        ctx.fillText(msg, w/2, h/2);
         ctx.restore();
       },
     };
@@ -377,6 +395,13 @@
             if (dir) this._tryMove(dir);
           }
         }
+        if (GameState.mode === "won" && nowMs >= GameState.modeUntil) {
+          loadLevel(GameState.levelIndex + 1);
+          Renderer.resize();
+        } else if (GameState.mode === "finale" && nowMs >= GameState.modeUntil) {
+          loadLevel(0);
+          Renderer.resize();
+        }
         this._stepAnim(nowMs);
         Renderer.draw();
         requestAnimationFrame((t) => this._tick(t));
@@ -418,7 +443,17 @@
           GameState.cat.px = a.toPx;
           GameState.cat.py = a.toPy;
           GameState.anim = null;
+          // 승리 판정
+          if (a.toCol === GameState.goal.col && a.toRow === GameState.goal.row) {
+            Game._enterWon(nowMs);
+          }
         }
+      },
+
+      _enterWon(nowMs) {
+        const isFinale = GameState.levelIndex === LEVELS.length - 1;
+        GameState.mode = isFinale ? "finale" : "won";
+        GameState.modeUntil = nowMs + (isFinale ? CONFIG.finaleHoldMs : CONFIG.winHoldMs);
       },
     };
 
