@@ -61,6 +61,50 @@
     };
     console.log("CONFIG loaded", CONFIG);
 
+    // ── 2. Audio ─────────────────────────────────────────────
+    const Audio = {
+      ctx: null,
+
+      _ensure() {
+        if (this.ctx) return this.ctx;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+          return this.ctx;
+        } catch (_) {
+          return null;
+        }
+      },
+
+      // 단일 톤 재생
+      tone(freq, durMs, when = 0, gain = 0.08) {
+        const ctx = this._ensure();
+        if (!ctx) return;
+        const t0 = ctx.currentTime + when;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+        g.gain.linearRampToValueAtTime(0, t0 + durMs/1000);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + durMs/1000 + 0.02);
+      },
+
+      move() {
+        this.tone(660, 80);
+      },
+
+      win() {
+        // 도(C5)-미(E5)-솔(G5)-도(C6) 아르페지오
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((f, i) => this.tone(f, 150, i * 0.13, 0.10));
+      },
+    };
+
     // ── 3. LEVELS ────────────────────────────────────────────
     // 문자 의미:
     //   '#' 벽, '.' 빈칸, 'S' 시작(고양이), 'G' 목표(생선/우유)
@@ -442,6 +486,7 @@
           toRow: nr,
           startMs: performance.now(),
         };
+        Audio.move();
       },
 
       _stepAnim(nowMs) {
@@ -483,6 +528,7 @@
             bornMs: nowMs,
           });
         }
+        Audio.win();
       },
 
       _stepParticles(nowMs) {
