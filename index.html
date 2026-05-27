@@ -37,8 +37,29 @@
   <canvas id="game" width="500" height="500"></canvas>
   <footer>방향키를 눌러보세요</footer>
   <script>
-    // 이후 단계에서 채워짐
-    console.log("게임 부팅");
+    // ── 1. CONFIG ────────────────────────────────────────────
+    const CONFIG = {
+      // 셀 픽셀 크기 (Renderer가 캔버스 크기에 맞춰 동적 재계산 가능)
+      cellSize: 64,
+      // 이동 보간 시간 (ms)
+      moveAnimMs: 120,
+      // 키 자동반복 간격 (ms) — 꾹 누르고 있을 때
+      repeatMs: 180,
+      // 자동반복 시작 전 첫 입력 후 대기 (ms)
+      repeatDelayMs: 220,
+      // 승리 후 다음 레벨까지 대기 (ms)
+      winHoldMs: 1500,
+      // 마지막 레벨 클리어 후 안내 (ms)
+      finaleHoldMs: 2000,
+      // 색상
+      color: {
+        floor: "#FFFDE7",
+        wall: "#A1887F",
+        wallShadow: "#8D6E63",
+        text: "#5D4037",
+      },
+    };
+    console.log("CONFIG loaded", CONFIG);
   </script>
 </body>
 </html>
