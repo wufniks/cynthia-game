@@ -168,6 +168,47 @@
       return null;
     }
 
+    // ── 4. GameState ─────────────────────────────────────────
+    const GameState = {
+      levelIndex: 0,
+      grid: null,         // 현재 레벨 그리드 (배열)
+      width: 0,
+      height: 0,
+      cat: {
+        col: 0, row: 0,   // 격자 좌표
+        px: 0, py: 0,     // 픽셀 좌표 (보간용)
+        dir: "right",     // "left" | "right" | "up" | "down"
+      },
+      goal: { col: 0, row: 0, kind: "fish" },
+      mode: "playing",    // "playing" | "won" | "finale"
+      modeUntil: 0,       // 모드 자동전환 타임스탬프 (ms)
+      anim: null,         // { fromPx, fromPy, toPx, toPy, startMs } 이동 중일 때만
+    };
+
+    function loadLevel(index) {
+      const g = LEVELS[index];
+      GameState.levelIndex = index;
+      GameState.grid = g.slice();
+      GameState.width = g[0].length;
+      GameState.height = g.length;
+      const s = findChar(g, "S");
+      const e = findChar(g, "G");
+      GameState.cat.col = s.col;
+      GameState.cat.row = s.row;
+      GameState.cat.px = s.col * CONFIG.cellSize;
+      GameState.cat.py = s.row * CONFIG.cellSize;
+      GameState.cat.dir = "right";
+      GameState.goal.col = e.col;
+      GameState.goal.row = e.row;
+      GameState.goal.kind = goalKindFor(index);
+      GameState.mode = "playing";
+      GameState.modeUntil = 0;
+      GameState.anim = null;
+
+      const label = document.getElementById("level-label");
+      if (label) label.textContent = String(index + 1);
+    }
+
     // 부팅 시 데이터 검증
     LEVELS.forEach((g, i) => validateLevel(g, i));
     console.assert(goalKindFor(0) === "fish", "L1 = fish");
@@ -201,6 +242,9 @@
     LEVELS.forEach((g, i) => {
       console.assert(isSolvable(g), `레벨 ${i+1}이 풀이 불가능합니다`);
     });
+
+    loadLevel(0);
+    console.log("GameState 초기화:", GameState);
   </script>
 </body>
 </html>
