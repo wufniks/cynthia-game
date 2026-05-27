@@ -60,6 +60,147 @@
       },
     };
     console.log("CONFIG loaded", CONFIG);
+
+    // ── 3. LEVELS ────────────────────────────────────────────
+    // 문자 의미:
+    //   '#' 벽, '.' 빈칸, 'S' 시작(고양이), 'G' 목표(생선/우유)
+    // 목표 종류: 짝수 인덱스(0,2,4)=fish, 홀수 인덱스(1,3,5)=milk
+    const LEVELS = [
+      // Level 1: 5x5, 직선에 가까움
+      [
+        "#####",
+        "#S..#",
+        "#.#.#",
+        "#..G#",
+        "#####",
+      ],
+      // Level 2: 6x6
+      [
+        "######",
+        "#S...#",
+        "#.##.#",
+        "#.#..#",
+        "#...G#",
+        "######",
+      ],
+      // Level 3: 7x7
+      [
+        "#######",
+        "#S....#",
+        "#.###.#",
+        "#.#...#",
+        "#.#.#.#",
+        "#...#G#",
+        "#######",
+      ],
+      // Level 4: 7x7, 분기 많음
+      [
+        "#######",
+        "#S.#..#",
+        "#.#.#.#",
+        "#...#.#",
+        "#.###.#",
+        "#....G#",
+        "#######",
+      ],
+      // Level 5: 8x8
+      [
+        "########",
+        "#S.....#",
+        "#.####.#",
+        "#.#....#",
+        "#.#.##.#",
+        "#.#....#",
+        "#.####G#",
+        "########",
+      ],
+      // Level 6: 9x9
+      [
+        "#########",
+        "#S......#",
+        "#.#####.#",
+        "#.#...#.#",
+        "#.#.#.#.#",
+        "#.#.#...#",
+        "#.#.###.#",
+        "#......G#",
+        "#########",
+      ],
+    ];
+
+    function goalKindFor(levelIndex) {
+      return levelIndex % 2 === 0 ? "fish" : "milk";
+    }
+
+    function validateLevel(grid, levelIndex) {
+      // 모든 행이 같은 너비?
+      const w = grid[0].length;
+      for (const row of grid) {
+        if (row.length !== w) {
+          throw new Error(`레벨 ${levelIndex+1} 행 너비 불일치`);
+        }
+      }
+      // 외곽이 전부 벽?
+      for (let c = 0; c < w; c++) {
+        if (grid[0][c] !== "#" || grid[grid.length-1][c] !== "#") {
+          throw new Error(`레벨 ${levelIndex+1} 상/하단 외곽이 벽 아님`);
+        }
+      }
+      for (let r = 0; r < grid.length; r++) {
+        if (grid[r][0] !== "#" || grid[r][w-1] !== "#") {
+          throw new Error(`레벨 ${levelIndex+1} 좌/우 외곽이 벽 아님`);
+        }
+      }
+      // S와 G가 정확히 1개씩?
+      const flat = grid.join("");
+      const sCount = (flat.match(/S/g) || []).length;
+      const gCount = (flat.match(/G/g) || []).length;
+      if (sCount !== 1) throw new Error(`레벨 ${levelIndex+1} S가 ${sCount}개`);
+      if (gCount !== 1) throw new Error(`레벨 ${levelIndex+1} G가 ${gCount}개`);
+    }
+
+    function findChar(grid, ch) {
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          if (grid[r][c] === ch) return { col: c, row: r };
+        }
+      }
+      return null;
+    }
+
+    // 부팅 시 데이터 검증
+    LEVELS.forEach((g, i) => validateLevel(g, i));
+    console.assert(goalKindFor(0) === "fish", "L1 = fish");
+    console.assert(goalKindFor(1) === "milk", "L2 = milk");
+    console.assert(goalKindFor(5) === "milk", "L6 = milk");
+    console.log("레벨 검증 완료:", LEVELS.length, "개");
+
+    function isSolvable(grid) {
+      const start = findChar(grid, "S");
+      const goal = findChar(grid, "G");
+      if (!start || !goal) return false;
+      const w = grid[0].length;
+      const h = grid.length;
+      const visited = Array.from({length: h}, () => Array(w).fill(false));
+      const queue = [[start.col, start.row]];
+      visited[start.row][start.col] = true;
+      while (queue.length) {
+        const [c, r] = queue.shift();
+        if (c === goal.col && r === goal.row) return true;
+        for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nc = c + dc, nr = r + dr;
+          if (nc < 0 || nc >= w || nr < 0 || nr >= h) continue;
+          if (visited[nr][nc]) continue;
+          if (grid[nr][nc] === "#") continue;
+          visited[nr][nc] = true;
+          queue.push([nc, nr]);
+        }
+      }
+      return false;
+    }
+    LEVELS.forEach((g, i) => {
+      console.assert(isSolvable(g), `레벨 ${i+1}이 풀이 불가능합니다`);
+    });
   </script>
 </body>
 </html>
